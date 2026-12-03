@@ -16,6 +16,8 @@ public sealed class TakeSession(TakeInfo take, string mode, string pair)
     public double VoiceDb, BackDb, SyncMs;
     public bool Exported;
     public List<RollPoint>? Points;
+    /// <summary>Song title, date and picture of this take (see Library/).</summary>
+    public Library.TakeLabel Label = new() { When = DateTime.Now };
 }
 
 /// <summary>Pop-up window for listening to, mixing and exporting the last take. Closing it keeps the take.</summary>
@@ -52,8 +54,12 @@ public partial class ReviewWindow : Window
         VoiceChk.Click += (_, _) => { S.AlsoVoice = VoiceChk.IsChecked == true; S.Save(); };
         ExportBtn.Click += async (_, _) => await ExportTake();
         CoachBtn.Click += async (_, _) => { StopPreview(); CoachBtn.IsEnabled = false; await M.PageCoach.AnalyzeTake(); CoachBtn.IsEnabled = true; };
+        SongBox.Text = T.Label.Title == Library.Titles.None ? "" : T.Label.Title;
+        SongBox.LostFocus += (_, _) => CommitSong();
+        // the title may have been renamed in the Library tab meanwhile
+        Activated += (_, _) => { if (!SongBox.IsKeyboardFocusWithin) SongBox.Text = T.Label.Title == Library.Titles.None ? "" : T.Label.Title; };
         PreviewKeyDown += OnKey;
-        Closing += (_, _) => StopPreview();
+        Closing += (_, _) => { StopPreview(); CommitSong(); };
 
         // pitch points for the roll (built once per take)
         if (T.Points == null)
@@ -201,8 +207,34 @@ public partial class ReviewWindow : Window
 
     void OnKey(object sender, KeyEventArgs e)
     {
+        if (e.OriginalSource is TextBox)
+        {
+            // typing a song title: Space must type a space, Enter saves it, Esc puts the old title back
+            if (e.Key == Key.Enter) { e.Handled = true; CommitSong(); Keyboard.ClearFocus(); }
+            else if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                SongBox.Text = T.Label.Title == Library.Titles.None ? "" : T.Label.Title;
+                Keyboard.ClearFocus();
+            }
+            return;
+        }
         if (e.Key == Key.Escape) { e.Handled = true; Close(); }
         else if (e.Key == Key.Space && !e.IsRepeat) { e.Handled = true; TogglePlay(); }
+    }
+
+    // ------------------------------------------------------------------ song title
+
+    /// <summary>Saves the title typed in the Song box (empty = untitled).</summary>
+    void CommitSong()
+    {
+        string typed = SongBox.Text.Trim();
+        string title = typed == "" ? Library.Titles.None : typed;
+        if (title == T.Label.Title) return;
+        T.Label.Title = title;
+        T.Label.TitleSource = typed == "" ? "none" : "manual";
+        try { Library.LabelStore.Save(T.Label); } catch { }
+        M.PageLibrary.Refresh();
     }
 
     // ------------------------------------------------------------------ export
@@ -210,11 +242,12 @@ public partial class ReviewWindow : Window
     async Task ExportTake()
     {
         StopPreview();
+        CommitSong();
         string fmt = FmtSel.SelectedValue ?? "wav24", ext = fmt == "mp3" ? ".mp3" : ".wav";
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Export recording",
-            FileName = $"Vocal take {DateTime.Now:yyyy-MM-dd HH.mm}{ext}",
+            FileName = Library.Names.ExportName(T.Label.When, T.Label.Title) + ext,
             Filter = fmt == "mp3" ? "MP3 audio|*.mp3" : "WAV audio|*.wav",
             DefaultExt = ext,
             OverwritePrompt = true,
@@ -229,8 +262,14 @@ public partial class ReviewWindow : Window
         ExportRes.Children.Clear();
         try
         {
-            var r = await Task.Run(() => M.Engine.Export(path, fmt, vg, bg, off, norm, alsoVoice));
+            var label = T.Label;
+            byte[]? cover = null;
+            try { if (label.Id != "" && File.Exists(Library.LabelStore.PicturePath(label.Id))) cover = File.ReadAllBytes(Library.LabelStore.PicturePath(label.Id)); } catch { }
+            var r = await Task.Run(() => M.Engine.Export(path, fmt, vg, bg, off, norm, alsoVoice, label, cover));
             T.Exported = true;
+            foreach (var f in r.Files) if (!label.Exports.Contains(f)) label.Exports.Add(f);
+            try { Library.LabelStore.Save(label); } catch { }
+            M.PageLibrary.Refresh();
             S.LastDir = Path.GetDirectoryName(r.Files[0]) ?? ""; S.Save();
             var head = new TextBlock { FontSize = 12.5 };
             head.SetResourceReference(TextBlock.ForegroundProperty, "Sub");

@@ -119,8 +119,10 @@ public partial class MainWindow : Window
         TabWarm.Checked += (_, _) => SetPage("warmup");
         PageCoach.Init(this);
         TabCoach.Checked += (_, _) => SetPage("coach");
-        string startPage = S.Page is "piano" or "warmup" or "coach" ? S.Page : "tuner";
-        (startPage == "piano" ? TabPiano : startPage == "warmup" ? TabWarm : startPage == "coach" ? TabCoach : TabTuner).IsChecked = true;
+        PageLibrary.Init(this);
+        TabLibrary.Checked += (_, _) => SetPage("library");
+        string startPage = S.Page is "piano" or "warmup" or "coach" or "library" ? S.Page : "tuner";
+        (startPage == "piano" ? TabPiano : startPage == "warmup" ? TabWarm : startPage == "coach" ? TabCoach : startPage == "library" ? TabLibrary : TabTuner).IsChecked = true;
         SetPage(startPage);
         UpdateRecUi(); UpdateStatus(); UpdateSummary(); ClearNote();
 
@@ -149,6 +151,8 @@ public partial class MainWindow : Window
         if (p != "warmup") PageWarm.Stop();
         PageCoach.Visibility = p == "coach" ? Visibility.Visible : Visibility.Collapsed;
         if (p == "coach") PageCoach.Refresh();
+        PageLibrary.Visibility = p == "library" ? Visibility.Visible : Visibility.Collapsed;
+        if (p == "library") PageLibrary.Refresh();
         PageTuner.Visibility = p == "tuner" ? Visibility.Visible : Visibility.Collapsed;
         PagePiano.Visibility = p == "piano" ? Visibility.Visible : Visibility.Collapsed;
         PageWarm.Visibility = p == "warmup" ? Visibility.Visible : Visibility.Collapsed;
@@ -157,6 +161,7 @@ public partial class MainWindow : Window
             "piano" => "Find your starting note",
             "warmup" => "Warm up with the piano",
             "coach" => "Feedback on your singing",
+            "library" => "Your past takes",
             _ => "Sing, check your pitch, record",
         };
     }
@@ -444,9 +449,61 @@ public partial class MainWindow : Window
         }
         Recording = true; Busy = false; recMode = S.RecMode;
         session = null; UpdateLastTake();
+        StartLabel();
         RecState.Text = "";
         if (!live.Running) StartListening();
         UpdateRecUi(); UpdateStatus();
+    }
+
+    // ------------------------------------------------------------------ take label (song title + picture, see Library/)
+
+    sealed record Detected(string Title, string Source, string App, byte[]? Jpeg);
+
+    Library.TakeLabel? label;
+    Task<Detected?>? labelTask;
+
+    /// <summary>Starts working out which song this take is. Runs in the background so recording is never delayed.
+    /// The background work only returns a result; nothing shared is touched from the thread pool.</summary>
+    void StartLabel()
+    {
+        labelTask = null;
+        var l = label = new Library.TakeLabel { When = DateTime.Now, Mode = S.RecMode };
+        if (S.RecMode == "file" && S.BackFile != null)
+        {
+            l.Title = System.IO.Path.GetFileNameWithoutExtension(S.BackFile.Name); l.TitleSource = "file";
+            return;
+        }
+        string outId = S.OutId;
+        labelTask = Task.Run<Detected?>(async () =>
+        {
+            var hit = Library.MediaDetect.Find(outId);
+            if (hit == null) { await Task.Delay(3000); hit = Library.MediaDetect.Find(outId); }   // the song may start a moment late
+            return hit == null ? null : new Detected(Library.Titles.Clean(hit.Title), hit.Source, hit.App, Library.MediaDetect.CaptureJpeg(hit.Hwnd));
+        });
+    }
+
+    /// <summary>Saves the label of the take that just ended. Never lets a labelling problem stop the take from opening;
+    /// a result that arrives after the wait is simply dropped.</summary>
+    async Task FinishLabel(TakeSession s, double duration)
+    {
+        try
+        {
+            var l = label ?? new Library.TakeLabel { When = DateTime.Now, Mode = recMode };
+            var task = labelTask; labelTask = null;
+            byte[]? jpeg = null;
+            if (task != null)
+            {
+                await Task.WhenAny(task, Task.Delay(4000));
+                if (task.IsCompletedSuccessfully && task.Result is { } d)
+                {
+                    l.Title = d.Title; l.TitleSource = d.Source; l.App = d.App; jpeg = d.Jpeg;
+                }
+            }
+            l.Duration = duration;
+            s.Label = l;
+            Library.LabelStore.Save(l, jpeg);
+        }
+        catch { }
     }
 
     async Task StopRecording(string? reason)
@@ -464,6 +521,7 @@ public partial class MainWindow : Window
             session = new TakeSession(t, recMode, PairKey);
             string basis = t.SyncBasis != "none" ? t.SyncBasis : recMode;
             if (t.HasBacking && S.Sync.TryGetValue(basis + "-" + PairKey, out var sv)) session.SyncMs = sv;
+            await FinishLabel(session, t.Duration);
             RecState.Text = reason ?? "";
             UpdateLastTake();
             OpenReview();
@@ -521,6 +579,7 @@ public partial class MainWindow : Window
     void UpdateLastTake()
     {
         PageCoach.Refresh();
+        PageLibrary.Refresh();
         bool show = session != null && reviewWin == null && !Recording;
         LastTakeBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show) return;

@@ -19,6 +19,7 @@ A fast, native Windows app for singers: see your pitch live, record yourself ove
 - **Latency calibration**: measures your mic/headphone round-trip once, then lines your voice up with the music automatically. Fine-tune it by ear in the review window.
 - **Review window** after each take: waveform, pitch graph, playback, voice and backing levels, and sync nudge.
 - **Export**: WAV 24-bit, WAV 32-bit float or MP3 320 kbps, with optional normalisation to −1 dB and an optional voice-only file.
+- **Library: which song, which day.** Every take is labelled automatically with the song title, date and a small picture. The title comes from the program that is playing sound (a karaoke video in your browser, for example) or from the backing file name, and you can correct it in the review window or the **Library** tab. The label goes into the export file name (`2026-12-03 21.40 Song name.mp3`), the file's tags (MP3 title, year and cover picture; WAV title and date) and the Coach history. The Library lists every take, newest first, searchable, so you can look back months later at what you sang and when.
 - **Warm-up mode**: one button runs a guided 5-note scale (1-2-3-4-5-4-3-2-1) or arpeggio (1-3-5-8-5-3-1). The piano gives the starting chord, plays along, and moves up a semitone each round to the note you pick, then optionally back down, at the BPM you set. Each note you sing is graded green, amber or red on a scrolling target graph.
 - **Coach: feedback on your singing.** Analyse the last take or any recording (WAV, MP3, M4A, FLAC) without knowing the song. You get:
   - strengths, then the 3–5 most important problems with timestamps, a likely cause and exercises for each
@@ -50,7 +51,9 @@ Get the latest **`VocalTuner-win-x64.zip`** from the [Releases page](../../relea
 
 ### Privacy
 
-Vocal Tuner never connects to the internet. It uses your microphone and sound output, and everything it keeps (settings, the last take, past analyses) stays in `%LOCALAPPDATA%\VocalTuner\` on your PC. Recordings and reports are saved only where you choose.
+Vocal Tuner never connects to the internet. It uses your microphone and sound output, and everything it keeps (settings, the last take, past analyses, the Library) stays in `%LOCALAPPDATA%\VocalTuner\` on your PC. Recordings and reports are saved only where you choose.
+
+To label a take, the app asks Windows which program is playing sound and reads the title of that program's window only if it is a YouTube page in a browser or a known music/video player (Spotify, VLC, Windows Media Player and similar), then saves a small picture (about 20 KB) of that one window. It never captures the whole screen, and it keeps nothing about other windows. That picture is also embedded as the cover of MP3 files you export, so share them knowing it is there (you can export WAV instead, which has no picture). A label has the title, date, length and the paths of files you exported; delete it in the Library tab (it removes the picture too).
 
 ### Verify the download
 
@@ -81,6 +84,7 @@ dotnet publish -c Release -o dist\VocalTuner        # self-contained build in di
 | Recording and export | `AudioEngine.cs` | Mic, backing playback and loopback run on separate WASAPI streams. Sync is found by cross-correlation against the system-audio copy or from the calibration, and the export is rendered from the original backing file. MP3 export uses Windows Media Foundation. |
 | Piano | `PianoSynth.cs` | Wavetable additive synth with a voice limit and a soft limiter, cheap even on 384 kHz devices. |
 | Coach | `Coach/*.cs`, `CoachView`, `CoachWindow` | One module per measurement: pitch tracking and note segmentation, intonation, key, note shape (stability, scoops, endings, vibrato), voice quality and registers, dynamics, and music detection. `Feedback.cs` turns the numbers into advice, and all thresholds are in `CoachConfig.cs`. |
+| Library | `Library/*.cs`, `LibraryView` | Take labels: `MediaDetect` finds the playing program's window (Core Audio sessions, then a browser-title fallback) and takes a picture of it, `TakeLabel` stores labels as JSON, and `AudioTags` writes ID3v2.3 (MP3) and RIFF INFO (WAV) tags by hand. |
 | Shortcut | `Shortcut.cs` | In-app key handling, plus a `RegisterHotKey` global hotkey. |
 
 ### Diagnostics
@@ -94,6 +98,7 @@ VocalTuner.exe --pianolive <dir> [output name]    plays the piano on a real outp
 VocalTuner.exe --outtest <dir> [output name]      sine through different WASAPI setups
 VocalTuner.exe --mictest <file>                   microphone mute/volume and capture levels
 VocalTuner.exe --coachtest <dir>                  singing analysis on synthetic audio with known answers
+VocalTuner.exe --labeltest <dir>                  take labels: title clean-up, file names, label store, ID3/RIFF tags
 VocalTuner.exe --coach <audio> [--backing <file>] [--lang en|th] [--voice tenor] [--out <dir>] [--compare <old.json> …]
                                                   writes "<name> - report.html" and "<name> - analysis.json"
 ```
@@ -131,7 +136,7 @@ How it got where it is:
 
 ### ภาษาไทย
 
-**Vocal Tuner** แอปสำหรับคนร้องเพลงบน Windows ดูได้ว่าร้องตรงคีย์ไหมแบบเรียลไทม์ อัดเสียงร้องพร้อมเพลงคาราโอเกะ (จากไฟล์เพลงหรือเสียงในเครื่อง) แล้ว export เป็นไฟล์ WAV/MP3 คุณภาพสูง มีเปียโนไว้หาโน้ตเริ่มต้น โหมดวอร์มอัพ และหน้า Coach ที่วิเคราะห์การร้อง (ความตรงของโน้ต การช้อนเสียง ท้ายประโยค vibrato คุณภาพเสียง) แล้วบอกจุดแข็ง จุดที่ควรแก้พร้อมเวลาในเพลง และแบบฝึก โดยไม่ต้องรู้ว่าเป็นเพลงอะไร
+**Vocal Tuner** แอปสำหรับคนร้องเพลงบน Windows ดูได้ว่าร้องตรงคีย์ไหมแบบเรียลไทม์ ทุกเทคที่อัดจะถูกติดป้ายชื่อเพลง วันที่ และรูปเล็ก ๆ ให้อัตโนมัติ ดูย้อนหลังได้ในแท็บ Library อัดเสียงร้องพร้อมเพลงคาราโอเกะ (จากไฟล์เพลงหรือเสียงในเครื่อง) แล้ว export เป็นไฟล์ WAV/MP3 คุณภาพสูง มีเปียโนไว้หาโน้ตเริ่มต้น โหมดวอร์มอัพ และหน้า Coach ที่วิเคราะห์การร้อง (ความตรงของโน้ต การช้อนเสียง ท้ายประโยค vibrato คุณภาพเสียง) แล้วบอกจุดแข็ง จุดที่ควรแก้พร้อมเวลาในเพลง และแบบฝึก โดยไม่ต้องรู้ว่าเป็นเพลงอะไร
 
 ดาวน์โหลดไฟล์ `VocalTuner-win-x64.zip` ได้จากหน้า [Releases](../../releases/latest) แตกไฟล์แล้วเปิด `VocalTuner.exe` ได้เลย ไม่ต้องติดตั้งอะไรเพิ่ม ถ้า Windows ขึ้นหน้า "Windows protected your PC" ให้กด More info แล้วกด Run anyway
 

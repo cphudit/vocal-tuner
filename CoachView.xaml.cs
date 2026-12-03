@@ -102,7 +102,9 @@ public partial class CoachView : UserControl
         var audio = M.Engine.TakeAudio();
         if (audio == null) return;
         var (voice, rate, back) = audio.Value;
-        string source = M.RecModeName == "file" && S.BackFile != null ? S.BackFile.Name
+        var lab = M.Session.Label;
+        string source = lab.TitleSource != "none" ? lab.Title
+            : M.RecModeName == "file" && S.BackFile != null ? S.BackFile.Name
             : M.RecModeName == "system" ? "take:system" : "take:voice";
         await Analyze(() => (Sig.Resample(voice, rate), back == null ? null : Sig.Resample(back, rate)), source, "take");
     }

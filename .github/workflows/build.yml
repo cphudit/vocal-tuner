@@ -29,3 +29,10 @@ jobs:
           $p = Start-Process out\VocalTuner.exe -ArgumentList '--coachtest', "$env:RUNNER_TEMP\coachtest" -Wait -PassThru
           Get-Content "$env:RUNNER_TEMP\coachtest\coachtest.txt" -Encoding UTF8
           if ($p.ExitCode -ne 0) { throw "coach checks failed" }
+
+      - name: Take-label checks
+        shell: pwsh
+        run: |
+          $p = Start-Process out\VocalTuner.exe -ArgumentList '--labeltest', "$env:RUNNER_TEMP\labeltest" -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\labeltest\labeltest.txt" -Encoding UTF8
+          if ($p.ExitCode -ne 0) { throw "label checks failed" }

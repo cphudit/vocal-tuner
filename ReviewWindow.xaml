@@ -48,6 +48,12 @@
                    Text="If your voice sounds late against the music, move it earlier (left). Your correction is remembered for the next takes."/>
       </StackPanel>
 
+      <DockPanel Margin="0,14,0,0">
+        <TextBlock Style="{StaticResource Label}" Text="Song"/>
+        <TextBox x:Name="SongBox" Style="{StaticResource Field}" FontFamily="Segoe UI" MaxLength="120"
+                 ToolTip="Song title. Used in the file name, the exported tags and the Library. Leave empty for none."/>
+      </DockPanel>
+
       <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderB}" Margin="0,16,0,0" Padding="0,16,0,0">
         <WrapPanel>
           <local:Dropdown x:Name="FmtSel" Width="290" Margin="0,0,14,8"/>

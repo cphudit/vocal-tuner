@@ -20,9 +20,10 @@
         <Border Grid.Column="1" Background="{DynamicResource Muted}" CornerRadius="19" Padding="4" VerticalAlignment="Center" Margin="12,0">
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="TabTuner" Style="{StaticResource Tab}" GroupName="page" Content="Tuner"/>
-            <RadioButton x:Name="TabPiano" Style="{StaticResource Tab}" GroupName="page" Content="Piano" Margin="4,0,0,0"/>
-            <RadioButton x:Name="TabWarm" Style="{StaticResource Tab}" GroupName="page" Content="Warm-up" Margin="4,0,0,0"/>
-            <RadioButton x:Name="TabCoach" Style="{StaticResource Tab}" GroupName="page" Content="Coach" Margin="4,0,0,0"/>
+            <RadioButton x:Name="TabPiano" Style="{StaticResource Tab}" GroupName="page" Content="Piano" Margin="2,0,0,0"/>
+            <RadioButton x:Name="TabWarm" Style="{StaticResource Tab}" GroupName="page" Content="Warm-up" Margin="2,0,0,0"/>
+            <RadioButton x:Name="TabCoach" Style="{StaticResource Tab}" GroupName="page" Content="Coach" Margin="2,0,0,0"/>
+            <RadioButton x:Name="TabLibrary" Style="{StaticResource Tab}" GroupName="page" Content="Library" Margin="2,0,0,0"/>
           </StackPanel>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -147,6 +148,7 @@
       <StackPanel>
         <local:WarmupView x:Name="PageWarm" Margin="0,30,0,0" Visibility="Collapsed"/>
         <local:CoachView x:Name="PageCoach" Margin="0,30,0,0" Visibility="Collapsed"/>
+        <local:LibraryView x:Name="PageLibrary" Margin="0,30,0,0" Visibility="Collapsed"/>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

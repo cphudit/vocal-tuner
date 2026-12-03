@@ -23,6 +23,8 @@ static class Program
             return SelfTest.LiveTest(args[1]);
         if (args.Length >= 2 && args[0] == "--coachtest")
             return Coach.CoachTests.Run(args[1]);
+        if (args.Length >= 2 && args[0] == "--labeltest")
+            return Library.LabelTests.Run(args[1]);
         if (args.Length >= 2 && args[0] == "--coach")
             return Coach.CoachTests.Cli(args);
 

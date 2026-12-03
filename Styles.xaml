@@ -148,7 +148,7 @@
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
-    <Setter Property="Padding" Value="18,7"/>
+    <Setter Property="Padding" Value="13,7"/>
     <Setter Property="Tag" Value="15"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusNone}"/>
     <Setter Property="Template">

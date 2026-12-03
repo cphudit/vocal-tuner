@@ -668,7 +668,8 @@ public sealed class AudioEngine : IDisposable
 
     // ------------------------------------------------------------------ export
 
-    public ExportResult Export(string path, string format, float voiceGain, float backGain, double offsetMs, bool normalize, bool alsoVoice)
+    public ExportResult Export(string path, string format, float voiceGain, float backGain, double offsetMs, bool normalize, bool alsoVoice,
+        Library.TakeLabel? label = null, byte[]? cover = null)
     {
         var t = take ?? throw new InvalidOperationException("No take to export.");
         int frames = t.Voice.Length;
@@ -686,6 +687,7 @@ public sealed class AudioEngine : IDisposable
         double gainDb = ScaleToTarget(outBuf, normalize, out double peakDb);
         var files = new List<string> { path };
         WriteAudio(path, format, outBuf, 2, t.Rate);
+        TagFile(path, format, label, "", cover);
 
         if (alsoVoice)
         {
@@ -694,9 +696,23 @@ public sealed class AudioEngine : IDisposable
             ScaleToTarget(v, normalize, out _);
             string vp = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + " (voice only)" + Path.GetExtension(path));
             WriteAudio(vp, format, v, 1, t.Rate);
+            TagFile(vp, format, label, " (voice only)", cover);
             files.Add(vp);
         }
         return new ExportResult(files, Math.Round(gainDb, 1), Math.Round(peakDb, 1));
+    }
+
+    /// <summary>Puts the song title and date into the exported file. A failed tag never fails the export.</summary>
+    static void TagFile(string path, string format, Library.TakeLabel? label, string titleSuffix, byte[]? cover)
+    {
+        if (label == null) return;
+        try
+        {
+            string title = label.Title + titleSuffix;
+            if (format == "mp3") Library.Id3.Write(path, title, label.When, "Vocal Tuner", cover);
+            else Library.RiffInfo.Write(path, title, label.When, "Vocal Tuner");
+        }
+        catch { }
     }
 
     /// <summary>Normalizes to -1 dBFS (or only scales down if it would clip). Returns applied gain in dB.</summary>
