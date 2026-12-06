@@ -209,6 +209,64 @@ public static class CoachTests
             Check("shift · finding ranked first", r.Weaknesses.Count > 0 && r.Weaknesses[0].Id == "shift", string.Join(", ", r.Weaknesses.Select(w => w.Id)));
         });
 
+        // pitch path: octave and harmonic slips are fixed by continuity, real leaps are kept
+        Try("octave path", () =>
+        {
+            Cand[] One(double m, double h) => [new Cand(m, h)];
+            // a steady note at 60 where, for 8 frames, a candidate an octave up is slightly more periodic than the true pitch
+            var steady = new Cand[40][];
+            for (int i = 0; i < 40; i++) steady[i] = i is >= 15 and < 23 ? [new Cand(60, 0.93), new Cand(72, 0.97)] : One(60, 0.95);
+            var p1 = PitchPath.Choose(steady);
+            int bad = Enumerable.Range(0, 40).Count(i => steady[i][p1[i]].Midi != 60);
+            Check("octave path · 8-frame octave slip inside a steady note is removed", bad == 0, $"{bad} frames left on the wrong octave");
+
+            // a real octave leap: the new note only has the upper candidate (the old pitch is a weak echo)
+            var leap = new Cand[40][];
+            for (int i = 0; i < 40; i++) leap[i] = i < 20 ? One(60, 0.95) : [new Cand(72, 0.95), new Cand(60, 0.55)];
+            var p2 = PitchPath.Choose(leap);
+            int stuck = Enumerable.Range(20, 20).Count(i => leap[i][p2[i]].Midi != 72);
+            Check("octave path · a real octave leap is followed", stuck == 0, $"{stuck} frames stayed on the old pitch");
+
+            // a gap breaks the path, so a new phrase starts from its best candidate whatever came before
+            var gap = new Cand[30][];
+            for (int i = 0; i < 30; i++) gap[i] = i < 10 ? One(48, 0.9) : i < 15 ? [] : [new Cand(72, 0.97), new Cand(60, 0.9)];
+            var p3 = PitchPath.Choose(gap);
+            Check("octave path · empty frames break the path", p3[12] == -1 && gap[20][p3[20]].Midi == 72, $"chose {gap[20][p3[20]].Midi}");
+
+            // the 3rd-harmonic slip (19 semitones low) during a held note
+            var sub = new Cand[40][];
+            for (int i = 0; i < 40; i++) sub[i] = i is >= 10 and < 14 ? [new Cand(64, 0.90), new Cand(45, 0.96)] : One(64, 0.95);
+            var p4 = PitchPath.Choose(sub);
+            int bad4 = Enumerable.Range(0, 40).Count(i => sub[i][p4[i]].Midi != 64);
+            Check("octave path · subharmonic slip inside a held note is removed", bad4 == 0, $"{bad4} frames wrong");
+        });
+
+        // spectral evidence for a candidate's fundamental
+        Try("harmonic support", () =>
+        {
+            double[] Tone(double f0, double fundamental)
+            {
+                var x = new float[1024];
+                for (int i = 0; i < x.Length; i++)
+                {
+                    double v = 0;
+                    for (int k = 1; k <= 10; k++) v += (k == 1 ? fundamental : 1.0) * Math.Sin(2 * Math.PI * k * f0 * i / R) / k;
+                    x[i] = (float)(0.25 * v);
+                }
+                return Harmonics.Spectrum(x, Sig.Hann(1024), new double[Harmonics.FftSize], new double[Harmonics.FftSize]);
+            }
+            var mag = Tone(392, 1);
+            double own = Harmonics.FundamentalDb(mag, 392, R), half = Harmonics.FundamentalDb(mag, 196, R), third = Harmonics.FundamentalDb(mag, 130.7, R), up = Harmonics.FundamentalDb(mag, 784, R);
+            Check("harmonic support · the real fundamental has energy of its own", own > -3, $"{own:0.0} dB");
+            Check("harmonic support · half and a third of the pitch have none", half < -25 && third < -25, $"half {half:0.0} dB, third {third:0.0} dB");
+            Check("harmonic support · the octave above is not penalised", up > -8, $"{up:0.0} dB");
+            var weak = Tone(250, 0.05);   // fundamental about 20 dB below its strongest harmonic, like a thin low voice
+            double w = Harmonics.FundamentalDb(weak, 250, R);
+            Check("harmonic support · a weak real fundamental is only lightly penalised", w is < -15 and > -26 && Harmonics.Penalty(w) is > 0.02 and < 0.25, $"{w:0.0} dB → penalty {Harmonics.Penalty(w):0.00}");
+            Check("harmonic support · penalty scale", Harmonics.Penalty(-10) == 0 && Math.Abs(Harmonics.Penalty(-30) - Harmonics.MaxPenalty) < 1e-9 && Math.Abs(Harmonics.Penalty(-22.5) - 0.15) < 1e-9 && Harmonics.Penalty(-60) == Harmonics.MaxPenalty,
+                $"{Harmonics.Penalty(-10):0.00} {Harmonics.Penalty(-22.5):0.00} {Harmonics.Penalty(-30):0.00} {Harmonics.Penalty(-60):0.00}");
+        });
+
         // a longer synthetic "song" exercising the whole report, in both languages
         Try("report", () =>
         {

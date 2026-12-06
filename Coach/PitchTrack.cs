@@ -49,22 +49,29 @@ public static class PitchTrack
         double thr = Math.Max(Math.Max(loud * 0.02, noise * 2.5), 1e-4);
         f.Thr = 20 * Math.Log10(thr);
 
-        Parallel.For(0, count, () => (new Mpm.Workspace(N), new double[N], new double[N]), (i, _, st) =>
+        // the continuous pitch path first, then the spectral features at the chosen pitch
+        var (cands, pick) = PitchPath.Track(x, Sig.Rate, N, H, count, rms, thr, c.Clarity);
+        var hzAt = new double[count];
+        for (int i = 0; i < count; i++)
         {
-            var (ws, re, im) = st;
-            var span = x.AsSpan(i * H, N);
-            bool loudEnough = rms[i] >= thr;
-            double peak = 0, hz = double.NaN;
-            if (loudEnough) hz = Mpm.Detect(span, Sig.Rate, 0, c.Clarity, ws, out peak);
-            f.Clar[i] = (float)peak;
-            if (!double.IsNaN(hz)) f.Midi[i] = (float)(69 + 12 * Math.Log2(hz / 440.0));
-            if (rms[i] < thr * 0.3) return st;   // too quiet for spectra
+            hzAt[i] = double.NaN;
+            if (pick[i] < 0) continue;
+            var k = cands[i][pick[i]];
+            f.Clar[i] = (float)k.Height;
+            f.Midi[i] = (float)k.Midi;
+            hzAt[i] = 440 * Math.Pow(2, (k.Midi - 69) / 12);
+        }
 
+        Parallel.For(0, count, () => (new double[N], new double[N]), (i, _, st) =>
+        {
+            var (re, im) = st;
+            if (rms[i] < thr * 0.3) return st;   // too quiet for spectra
+            var span = x.AsSpan(i * H, N);
             var w = Sig.Hann(N);
             for (int k = 0; k < N; k++) { re[k] = span[k] * w[k]; im[k] = 0; }
             Sig.Fft(re, im);
             double binHz = (double)Sig.Rate / N;
-            if (!double.IsNaN(hz)) Voiced(f, i, re, im, binHz, hz);
+            if (!double.IsNaN(hzAt[i])) Voiced(f, i, re, im, binHz, hzAt[i]);
             else Unvoiced(f, i, re, im, binHz);
             return st;
         }, _ => { });
