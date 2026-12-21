@@ -66,7 +66,7 @@ public sealed class PitchRoll : Painted
         var P = Theme.P;
         double W = ActualWidth, H = ActualHeight;
         if (W < 10 || H < 10) return;
-        dc.PushClip(Draw.Rounded(new Rect(0, 0, W, H), 12));
+        dc.PushClip(Draw.Rounded(new Rect(0, 0, W, H), 16));
         dc.DrawRectangle(P.B(P.Muted), null, new Rect(0, 0, W, H));
         var pts = Points;
 
@@ -147,21 +147,27 @@ public sealed class PitchRoll : Painted
 
         // pitch line: break on gaps or jumps instead of drawing vertical drops
         var geo = new StreamGeometry();
+        Point? last = null;
         using (var g = geo.Open())
         {
             RollPoint? prev = null;
             foreach (var p in pts)
             {
-                if (p.IsGap) { prev = null; continue; }
+                if (p.IsGap) { prev = null; last = null; continue; }
                 var pt = new Point(X(p.T), Y(p.Midi));
                 if (prev is not RollPoint q || p.T - q.T > 400 || Math.Abs(p.Midi - q.Midi) > 1.2) g.BeginFigure(pt, false, false);
                 else g.LineTo(pt, true, false);
-                prev = p;
+                prev = p; last = pt;
             }
         }
         geo.Freeze();
-        var pen = new Pen(P.B(P.Text), 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        var pen = new Pen(P.B(P.Accent), 2.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         dc.DrawGeometry(null, pen, geo);
+        if (last is Point lp && PlayT == null)
+        {
+            dc.DrawEllipse(P.B(P.Accent, 55), null, lp, 10, 10);
+            dc.DrawEllipse(P.B(P.Accent), null, lp, 4.5, 4.5);
+        }
 
         if (PlayT is double pt0) dc.DrawRectangle(P.B(P.Red), null, new Rect(Math.Round(X(pt0)) - 1, 0, 2, H));
 
@@ -180,7 +186,7 @@ public sealed class PitchRoll : Painted
     }
 }
 
-/// <summary>Horizontal cents bar with the in-tune zone and a coloured needle.</summary>
+/// <summary>Horizontal cents bar: thin track, in-tune zone, accent fill from the centre to a glowing dot.</summary>
 public sealed class TunerBar : Painted
 {
     public double Cents;      // -50..50
@@ -189,29 +195,20 @@ public sealed class TunerBar : Painted
     {
         var P = Theme.P; double W = ActualWidth, H = ActualHeight;
         if (W < 4 || H < 4) return;
-        double x = W * (0.5 + Math.Clamp(Cents, -50, 50) / 100);
-        var needle = P.B(Active ? Draw.CentsColor(Cents) : P.Off);
-        if (H < 30)
-        {
-            // compact bar (piano page): thin track, full-height centre mark and needle
-            double th = Math.Round(H * 0.6), ty = (H - th) / 2;
-            dc.DrawRoundedRectangle(P.B(P.Lane), null, new Rect(0, ty, W, th), th / 2, th / 2);
-            dc.DrawRoundedRectangle(P.B(P.Faint), null, new Rect(W / 2 - 1, 0, 2, H), 1, 1);
-            dc.DrawRoundedRectangle(needle, null, new Rect(x - 3, 0, 6, H), 3, 3);
-            return;
-        }
-        dc.PushClip(Draw.Rounded(new Rect(0, 0, W, H), 12));
-        dc.DrawRectangle(P.B(P.Muted), null, new Rect(0, 0, W, H));
-        double tick = H * 0.34, mark = H * 0.16, nIn = H * 0.09;     // insets scale with height (64 px design)
-        foreach (var f in new[] { 0.1, 0.3, 0.7, 0.9 }) dc.DrawRectangle(P.B(P.Border2), null, new Rect(Math.Round(W * f), tick, 1, H - 2 * tick));
-        dc.DrawRectangle(P.B(P.Green, 26), null, new Rect(W * 0.45, 0, W * 0.1, H));
-        dc.DrawRoundedRectangle(P.B(P.Faint), null, new Rect(W / 2 - 1, mark, 2, H - 2 * mark), 1, 1);
-        dc.DrawRoundedRectangle(needle, null, new Rect(x - 2, nIn, 4, H - 2 * nIn), 2, 2);
-        dc.Pop();
+        double cy = H / 2, r = Math.Min(H / 2 - 1, 7), mid = W / 2;
+        double x = Math.Clamp(W * (0.5 + Math.Clamp(Cents, -50, 50) / 100), r, W - r);
+        dc.DrawRoundedRectangle(P.B(P.Lane), null, new Rect(0, cy - 2, W, 4), 2, 2);
+        dc.DrawRectangle(P.B(P.Green, 50), null, new Rect(W * 0.45, cy - 2, W * 0.1, 4));
+        dc.DrawRoundedRectangle(P.B(P.Faint), null, new Rect(mid - 1, cy - H * 0.3, 2, H * 0.6), 1, 1);
+        if (!Active) { dc.DrawEllipse(P.B(P.Off), null, new Point(x, cy), r * 0.7, r * 0.7); return; }
+        dc.DrawRectangle(P.B(P.Accent), null, new Rect(Math.Min(x, mid), cy - 1, Math.Abs(x - mid), 2));
+        var c = Draw.CentsColor(Cents);
+        dc.DrawEllipse(P.B(c, 60), null, new Point(x, cy), r * 1.5, r * 1.5);
+        dc.DrawEllipse(P.B(c), null, new Point(x, cy), r * 0.8, r * 0.8);
     }
 }
 
-/// <summary>Peak level bar on a -60..0 dBFS scale.</summary>
+/// <summary>Segmented peak-level meter on a -60..0 dBFS scale.</summary>
 public sealed class LevelMeter : Painted
 {
     float level;
@@ -220,12 +217,14 @@ public sealed class LevelMeter : Painted
     protected override void OnRender(DrawingContext dc)
     {
         var P = Theme.P; double W = ActualWidth, H = ActualHeight;
-        dc.DrawRoundedRectangle(P.B(P.Lane), null, new Rect(0, 0, W, H), H / 2, H / 2);
-        double db = level > 0 ? 20 * Math.Log10(level) : -90;
-        double w = Math.Clamp((db + 60) / 60, 0, 1) * W;
-        if (w < 1) return;
-        var c = level >= 0.99f ? P.Red : level >= 0.7f ? P.Amber : Backing ? P.Sub : P.Green;
-        dc.DrawRoundedRectangle(P.B(c), null, new Rect(0, 0, w, H), H / 2, H / 2);
+        if (W < 8) return;
+        double db = level > 0 ? 20 * Math.Log10(level) : -90, lit = Math.Clamp((db + 60) / 60, 0, 1);
+        var on = P.B(level >= 0.99f ? P.Red : Backing ? P.Sub : P.Accent);
+        var off = P.B(P.Lane);
+        int n = (int)(W / 7);
+        double step = W / n;
+        for (int i = 0; i < n; i++)
+            dc.DrawRoundedRectangle((i + 0.5) / n <= lit ? on : off, null, new Rect(i * step, 0, step - 3, H), 1.5, 1.5);
     }
 }
 
@@ -277,9 +276,9 @@ public sealed class HSlider : Painted
         dc.DrawRoundedRectangle(P.B(P.Lane), null, new Rect(x0, cy - 2, x1 - x0, 4), 2, 2);
         double zero = Min < 0 && Max > 0 ? 0 : Min;
         double px = x0 + (value - Min) / (Max - Min) * (x1 - x0), zx = x0 + (zero - Min) / (Max - Min) * (x1 - x0);
-        dc.DrawRoundedRectangle(P.B(P.Green), null, new Rect(Math.Min(px, zx), cy - 2, Math.Abs(px - zx), 4), 2, 2);
-        if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, new Pen(P.B(P.Green), 1.5), new Rect(px - 11, cy - 14, 22, 28), 7, 7);
-        dc.DrawRoundedRectangle(P.B(P.Text), null, new Rect(px - 8, cy - 11, 16, 22), 5, 5);
+        dc.DrawRoundedRectangle(P.B(P.Accent), null, new Rect(Math.Min(px, zx), cy - 2, Math.Abs(px - zx), 4), 2, 2);
+        if (IsKeyboardFocused) dc.DrawEllipse(null, new Pen(P.B(P.Accent), 1.5), new Point(px, cy), 12, 12);
+        dc.DrawEllipse(P.B(P.Text), null, new Point(px, cy), 8, 8);
     }
 }
 
@@ -314,7 +313,7 @@ public sealed class VFader : Painted
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
         double y0 = 8, y1 = H - 8, y = y1 - (value - Min) / (Max - Min) * (y1 - y0);
         dc.DrawRoundedRectangle(P.B(P.Lane), null, new Rect(cx - 2, y0, 4, y1 - y0), 2, 2);
-        dc.DrawRoundedRectangle(P.B(P.Green), null, new Rect(cx - 2, y, 4, y1 - y), 2, 2);
+        dc.DrawRoundedRectangle(P.B(P.Accent), null, new Rect(cx - 2, y, 4, y1 - y), 2, 2);
         dc.DrawRoundedRectangle(P.B(P.Text), null, new Rect(cx - 18, y - 8, 36, 16), 5, 5);
     }
 }
@@ -336,7 +335,7 @@ public sealed class WaveView : Painted
     {
         var P = Theme.P; double W = ActualWidth, H = ActualHeight;
         if (W < 10 || H < 10) return;
-        dc.PushClip(Draw.Rounded(new Rect(0, 0, W, H), 10));
+        dc.PushClip(Draw.Rounded(new Rect(0, 0, W, H), 14));
         dc.DrawRectangle(P.B(P.Muted), null, new Rect(0, 0, W, H));
         var t = Take;
         if (t == null || t.Duration <= 0) { dc.Pop(); return; }
@@ -371,11 +370,11 @@ public sealed class WaveView : Painted
             Peaks(t.BackPeaks, OffsetSec, 0, P.Faint);
             dc.DrawRectangle(P.B(P.Lane), null, new Rect(0, laneH - 0.5, W, 1));
         }
-        Peaks(t.VoicePeaks, 0, (lanes - 1) * laneH, P.Text);
+        Peaks(t.VoicePeaks, 0, (lanes - 1) * laneH, P.Accent);
         var sub = P.B(P.Sub);
         if (t.HasBacking) dc.DrawText(Draw.Text("backing", 10, sub, this), new Point(6, 4));
         dc.DrawText(Draw.Text("voice", 10, sub, this), new Point(6, (lanes - 1) * laneH + 4));
-        dc.DrawRectangle(P.B(P.Red), null, new Rect(Math.Round(Pos / t.Duration * W) - 1, 0, 2, H));
+        dc.DrawRectangle(P.B(P.Text), null, new Rect(Math.Round(Pos / t.Duration * W) - 1, 0, 2, H));
         dc.Pop();
     }
 }
@@ -450,7 +449,7 @@ public sealed class PianoKeyboard : Painted
     {
         var P = Theme.P; bool dark = P.IsDark;
         var white = P.B(dark ? Color.FromRgb(0xd9, 0xd6, 0xcf) : Colors.White);
-        var whiteOn = P.B(dark ? Color.FromRgb(0x9c, 0xd0, 0xae) : Color.FromRgb(0xdc, 0xed, 0xe3));
+        var whiteOn = P.B(P.Accent);
         var edge = new Pen(P.B(dark ? Color.FromRgb(0x16, 0x17, 0x1a) : Color.FromRgb(0xde, 0xdb, 0xd4)), 1);
         var black = P.B(dark ? Color.FromRgb(0x0b, 0x0b, 0x0d) : Color.FromRgb(0x26, 0x25, 0x1f));
         var kbW = P.B(dark ? Color.FromRgb(0x6b, 0x68, 0x62) : Color.FromRgb(0xb3, 0xb0, 0xa8));
@@ -471,14 +470,14 @@ public sealed class PianoKeyboard : Painted
         foreach (var (midi, r, isBlack) in Keys())
         {
             if (!isBlack) continue;
-            dc.DrawRoundedRectangle(lit.ContainsKey(midi) ? P.B(P.Green) : black, null, r, 4, 4);
+            dc.DrawRoundedRectangle(lit.ContainsKey(midi) ? P.B(P.Accent) : black, null, r, 4, 4);
             var kb = KbText(KbFor(midi), 10, kbB, r.Width - 2);
             dc.DrawText(kb, new Point(r.X + (r.Width - kb.Width) / 2, r.Bottom - 8 - kb.Height));
         }
         if (selected is int sel)
             foreach (var (midi, r, _) in Keys())
                 if (midi - 12 * (baseOct + 1) == sel)
-                    dc.DrawRoundedRectangle(P.B(P.Green, 40), new Pen(P.B(P.Green), 2.5), new Rect(r.X + 1.5, r.Y + 1.5, Math.Max(0, r.Width - 3), Math.Max(0, r.Height - 3)), 5, 5);
+                    dc.DrawRoundedRectangle(P.B(P.Accent, 40), new Pen(P.B(P.Accent), 2.5), new Rect(r.X + 1.5, r.Y + 1.5, Math.Max(0, r.Width - 3), Math.Max(0, r.Height - 3)), 5, 5);
     }
 }
 

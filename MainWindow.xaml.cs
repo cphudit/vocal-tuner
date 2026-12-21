@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         Theme.Track(this);
         var wa = SystemParameters.WorkArea;
         Height = Math.Min(1000, wa.Height - 40);
-        Width = Math.Min(860, wa.Width - 40);
+        Width = Math.Min(960, wa.Width - 40);
 
         // header
         TabTuner.Checked += (_, _) => SetPage("tuner");
@@ -548,9 +548,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            RecBtn.SetResourceReference(BackgroundProperty, "Text");
-            RecBtn.SetResourceReference(ForegroundProperty, "Bg");
-            RecBtn.SetResourceReference(BorderBrushProperty, "Text");
+            RecBtn.SetResourceReference(BackgroundProperty, "Accent");
+            RecBtn.SetResourceReference(ForegroundProperty, "OnAccent");
+            RecBtn.SetResourceReference(BorderBrushProperty, "Accent");
             RecIcon.CornerRadius = new CornerRadius(5.5);
             RecLbl.Text = "Record";
             RecTimer.SetResourceReference(TextBlock.ForegroundProperty, "Sub");

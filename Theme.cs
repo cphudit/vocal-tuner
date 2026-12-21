@@ -9,7 +9,7 @@ namespace VocalTuner;
 public sealed class Palette
 {
     public required Color Bg, Surface, Muted, Lane, Border, Border2, Text, Sub, Faint, Off,
-        Green, Amber, Red, Err, RollNatural, RollSharp, Shadow;
+        Green, Amber, Red, Err, RollNatural, RollSharp, Shadow, Accent, OnAccent;
     public required bool IsDark;
 
     readonly Dictionary<(Color, byte), SolidColorBrush> cache = new();
@@ -37,17 +37,17 @@ public static class Theme
         Border = C("#e5e2db"), Border2 = C("#dedbd4"), Text = C("#1f1e1c"), Sub = C("#8d8a83"),
         Faint = C("#b3b0a8"), Off = C("#d6d3cc"), Green = C("#58a075"), Amber = C("#c9a23f"),
         Red = C("#c25b4e"), Err = C("#b0574a"), RollNatural = C("#f4f2ee"), RollSharp = C("#e9e6df"),
-        Shadow = C("#000000"),
+        Shadow = C("#000000"), Accent = C("#c98512"), OnAccent = C("#ffffff"),
     };
 
     public static readonly Palette Dark = new()
     {
         IsDark = true,
-        Bg = C("#0b0b0c"), Surface = C("#141415"), Muted = C("#1b1b1d"), Lane = C("#2e2e31"),
+        Bg = C("#0b0b0c"), Surface = C("#111112"), Muted = C("#161617"), Lane = C("#2e2e31"),
         Border = C("#262628"), Border2 = C("#333336"), Text = C("#ecebe8"), Sub = C("#9a9893"),
         Faint = C("#68665f"), Off = C("#3b3a37"), Green = C("#5db07f"), Amber = C("#d3ae4e"),
         Red = C("#d8695b"), Err = C("#e07b6c"), RollNatural = C("#1c1c1e"), RollSharp = C("#121213"),
-        Shadow = C("#000000"),
+        Shadow = C("#000000"), Accent = C("#f0ae2e"), OnAccent = C("#1a1407"),
     };
 
     public static Palette P { get; private set; } = Dark;
@@ -65,7 +65,7 @@ public static class Theme
         Set("Bg", P.Bg); Set("Surface", P.Surface); Set("Muted", P.Muted); Set("Lane", P.Lane);
         Set("BorderB", P.Border); Set("Border2", P.Border2); Set("Text", P.Text); Set("Sub", P.Sub);
         Set("Faint", P.Faint); Set("Off", P.Off); Set("Green", P.Green); Set("Amber", P.Amber);
-        Set("Red", P.Red); Set("Err", P.Err);
+        Set("Red", P.Red); Set("Err", P.Err); Set("Accent", P.Accent); Set("OnAccent", P.OnAccent);
         r["Hover"] = P.B(P.Text, (byte)(dark ? 18 : 12));
         foreach (Window w in Application.Current.Windows) SetDarkTitleBar(w, dark);
         Changed?.Invoke();

@@ -4,7 +4,7 @@
   <FontFamily x:Key="SansFont">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="MonoFont">Consolas</FontFamily>
 
-  <!-- default text (colour is inherited from the window/button, so button styles can set their own) -->
+  <!-- text (colour is inherited from the window/button, so button styles can set their own) -->
   <Style TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
     <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
@@ -15,13 +15,11 @@
     <Setter Property="FontSize" Value="12"/>
   </Style>
   <Style x:Key="Hint" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
     <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
     <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style x:Key="Label" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
     <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="Width" Value="116"/>
@@ -32,13 +30,13 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border BorderBrush="{DynamicResource Green}" BorderThickness="1.5" CornerRadius="10" Margin="-3" SnapsToDevicePixels="True"/>
+          <Border BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="12" Margin="-3" SnapsToDevicePixels="True"/>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
 
-  <!-- base button: border with corner radius; hover and disabled states -->
+  <!-- every button: a rounded border (radius from Tag) and a hover veil -->
   <Style x:Key="BtnBase" TargetType="Button">
     <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
     <Setter Property="Cursor" Value="Hand"/>
@@ -48,12 +46,11 @@
         <ControlTemplate TargetType="Button">
           <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
-                  CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=9}"
-                  SnapsToDevicePixels="True">
+                  CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=12}" SnapsToDevicePixels="True">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.86"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.82"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bd" Property="Opacity" Value="0.4"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -61,50 +58,33 @@
     </Setter>
   </Style>
 
-  <!-- solid pill (primary) -->
+  <!-- primary: solid accent pill -->
   <Style x:Key="Pill" TargetType="Button" BasedOn="{StaticResource BtnBase}">
-    <Setter Property="Background" Value="{DynamicResource Text}"/>
-    <Setter Property="Foreground" Value="{DynamicResource Bg}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource Text}"/>
+    <Setter Property="Background" Value="{DynamicResource Accent}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Padding" Value="26,10"/>
     <Setter Property="Tag" Value="22"/>
   </Style>
-
-  <!-- secondary (outlined) button -->
+  <!-- secondary: outlined -->
   <Style x:Key="Secondary" TargetType="Button" BasedOn="{StaticResource BtnBase}">
-    <Setter Property="Background" Value="{DynamicResource Surface}"/>
+    <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Border2}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="Padding" Value="14,7"/>
-    <Setter Property="Tag" Value="9"/>
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
-                  CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" SnapsToDevicePixels="True">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bd" Property="Opacity" Value="0.4"/></Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+    <Setter Property="Tag" Value="11"/>
   </Style>
   <Style x:Key="Nudge" TargetType="Button" BasedOn="{StaticResource Secondary}">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
     <Setter Property="FontSize" Value="11"/>
-    <Setter Property="FontWeight" Value="Normal"/>
     <Setter Property="Padding" Value="8,4"/>
-    <Setter Property="Tag" Value="7"/>
+    <Setter Property="Tag" Value="8"/>
   </Style>
   <Style x:Key="Square" TargetType="Button" BasedOn="{StaticResource Secondary}">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
@@ -112,14 +92,14 @@
     <Setter Property="Width" Value="32"/>
     <Setter Property="Height" Value="32"/>
     <Setter Property="Padding" Value="0"/>
-    <Setter Property="Tag" Value="8"/>
+    <Setter Property="Tag" Value="10"/>
   </Style>
   <Style x:Key="Icon" TargetType="Button" BasedOn="{StaticResource Secondary}">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="Width" Value="34"/>
-    <Setter Property="Height" Value="34"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Width" Value="36"/>
+    <Setter Property="Height" Value="36"/>
     <Setter Property="Padding" Value="0"/>
-    <Setter Property="Tag" Value="10"/>
+    <Setter Property="Tag" Value="12"/>
   </Style>
 
   <!-- text-only link -->
@@ -131,7 +111,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="Transparent" Padding="8,4" CornerRadius="7">
+          <Border x:Name="bd" Background="Transparent" Padding="8,4" CornerRadius="8">
             <ContentPresenter RecognizesAccessKey="False"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -142,27 +122,25 @@
     </Setter>
   </Style>
 
-  <!-- segmented / tab buttons -->
-  <Style x:Key="Tab" TargetType="RadioButton">
+  <!-- segmented choice (the selected one is the accent pill) -->
+  <Style x:Key="Seg" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="12.5"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
-    <Setter Property="Padding" Value="13,7"/>
-    <Setter Property="Tag" Value="15"/>
+    <Setter Property="Padding" Value="14,6"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusNone}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}"
-                  CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
+          <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="9">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface}"/>
-              <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource Accent}"/>
+              <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bd" Property="Opacity" Value="0.5"/></Trigger>
           </ControlTemplate.Triggers>
@@ -170,10 +148,41 @@
       </Setter.Value>
     </Setter>
   </Style>
-  <Style x:Key="Seg" TargetType="RadioButton" BasedOn="{StaticResource Tab}">
-    <Setter Property="FontSize" Value="12.5"/>
-    <Setter Property="Padding" Value="14,6"/>
-    <Setter Property="Tag" Value="8"/>
+
+  <!-- left navigation rail: icon over label, accent bar on the selected page -->
+  <Style x:Key="Rail" TargetType="RadioButton">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontSize" Value="11.5"/>
+    <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusNone}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent" Height="68">
+            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" Margin="0,12" CornerRadius="0,3,3,0" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
+              <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="RailIcon" TargetType="Path">
+    <Setter Property="Width" Value="22"/>
+    <Setter Property="Height" Value="22"/>
+    <Setter Property="Stretch" Value="Uniform"/>
+    <Setter Property="StrokeThickness" Value="1.6"/>
+    <Setter Property="StrokeStartLineCap" Value="Round"/>
+    <Setter Property="StrokeEndLineCap" Value="Round"/>
+    <Setter Property="StrokeLineJoin" Value="Round"/>
+    <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}"/>
   </Style>
 
   <!-- checkbox -->
@@ -186,17 +195,17 @@
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Border x:Name="box" Width="16" Height="16" CornerRadius="4" BorderThickness="1.2"
-                    BorderBrush="{DynamicResource Faint}" Background="{DynamicResource Surface}" VerticalAlignment="Center">
-              <Path x:Name="mark" Data="M3.5,8.2 L6.6,11.2 L12.5,4.8" Stroke="White" StrokeThickness="2"
+            <Border x:Name="box" Width="17" Height="17" CornerRadius="5" BorderThickness="1.2"
+                    BorderBrush="{DynamicResource Faint}" Background="Transparent" VerticalAlignment="Center">
+              <Path x:Name="mark" Data="M3.5,8.2 L6.6,11.2 L12.5,4.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="2"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
             </Border>
-            <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False"/>
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="box" Property="Background" Value="{DynamicResource Green}"/>
-              <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Green}"/>
+              <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
+              <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
               <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
@@ -211,19 +220,18 @@
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-    <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
-    <Setter Property="SelectionBrush" Value="{DynamicResource Green}"/>
-    <Setter Property="Background" Value="{DynamicResource Surface}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource Accent}"/>
+    <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Border2}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TextBox">
-          <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="1" CornerRadius="9" Padding="8,6">
+          <Border x:Name="bd" Background="Transparent" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1" CornerRadius="12" Padding="10,7">
             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Sub}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -271,7 +279,7 @@
     <Setter Property="Background" Value="{DynamicResource Surface}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource BorderB}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="CornerRadius" Value="16"/>
     <Setter Property="Padding" Value="26,22"/>
   </Style>
 
@@ -284,7 +292,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="Transparent" Padding="10,7" CornerRadius="7">
+          <Border x:Name="bd" Background="Transparent" Padding="10,8" CornerRadius="8">
             <ContentPresenter HorizontalAlignment="Left" RecognizesAccessKey="False"/>
           </Border>
           <ControlTemplate.Triggers>
