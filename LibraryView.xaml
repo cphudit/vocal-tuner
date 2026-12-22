@@ -3,8 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <StackPanel>
     <DockPanel Margin="0,0,0,8">
-      <TextBlock x:Name="CountTxt" DockPanel.Dock="Right" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Faint}" VerticalAlignment="Bottom"/>
-      <TextBlock x:Name="HeadTxt" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Sub}"/>
+      <Button x:Name="OpenBtn" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="14,0,0,0"/>
+      <TextBlock x:Name="CountTxt" DockPanel.Dock="Right" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+      <TextBlock x:Name="HeadTxt" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
     </DockPanel>
     <Grid Margin="0,0,0,12">
       <TextBox x:Name="SearchBox" Style="{StaticResource Field}" FontFamily="Segoe UI"/>

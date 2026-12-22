@@ -20,7 +20,10 @@ public sealed class TakeSession(TakeInfo take, string mode, string pair)
     public Library.TakeLabel Label = new() { When = DateTime.Now };
 }
 
-/// <summary>Pop-up window for listening to, mixing and exporting the last take. Closing it keeps the take.</summary>
+/// <summary>
+/// Pop-up window for listening to, mixing and exporting the last take. Closing it keeps the take.
+/// Also plays an exported file with its notes (from the Library), without the mixing and export parts.
+/// </summary>
 public partial class ReviewWindow : Window
 {
     readonly MainWindow M;
@@ -84,6 +87,13 @@ public partial class ReviewWindow : Window
         TakeLen.Text = "· " + MainWindow.Fmt(Take.Duration);
         TakeInfoTxt.Text = (Take.SampleRate / 1000.0) + " kHz · " +
             (T.Mode == "file" ? "voice + backing file" : T.Mode == "system" ? "voice + system audio" : "voice only");
+        if (Take.FileAudio != null)
+        {
+            Title = HeadTxt.Text = T.Label.Title;
+            TakeInfoTxt.Text = (Take.SampleRate / 1000.0) + " kHz · " + (Take.NotesSaved ? "notes saved in the file" : "notes estimated from the sound");
+            if (!Take.NotesSaved) TakeInfoTxt.ToolTip = "This file has no saved notes. If it has music in it, the graph can be wrong.";
+            MixPanel.Visibility = SongRow.Visibility = ExportRow.Visibility = Visibility.Collapsed;
+        }
         UpdateMixLabels(); UpdatePlayUi();
         Loaded += (_, _) => DrawReview();
     }
@@ -121,7 +131,7 @@ public partial class ReviewWindow : Window
     void StartPreview()
     {
         if (playPos >= Take.Duration - 0.05) playPos = 0;
-        try { M.Engine.PreviewPlay(S.OutId, playPos, DbToGain(T.VoiceDb), DbToGain(T.BackDb, BackMinDb), OffsetMs); }
+        try { M.Engine.PreviewPlay(S.OutId, playPos, DbToGain(T.VoiceDb), DbToGain(T.BackDb, BackMinDb), OffsetMs, Take.FileAudio); }
         catch (Exception ex) { ShowErr("Playback failed: " + MainWindow.Friendly(ex)); return; }
         ShowErr(null);
         playOn = true; tickPos = playPos; tickAt = LiveInput.NowMs;
@@ -147,8 +157,7 @@ public partial class ReviewWindow : Window
     public void OnPreviewEnded()
     {
         if (!playOn) return;
-        playOn = false;
-        playPos = CurPos();
+        playPos = CurPos(); playOn = false;
         if (playPos >= Take.Duration - 0.25) playPos = 0;
         UpdatePlayUi(); DrawReview();
     }
@@ -228,6 +237,7 @@ public partial class ReviewWindow : Window
     /// <summary>Saves the title typed in the Song box (empty = untitled).</summary>
     void CommitSong()
     {
+        if (Take.FileAudio != null) return;
         string typed = SongBox.Text.Trim();
         string title = typed == "" ? Library.Titles.None : typed;
         if (title == T.Label.Title) return;

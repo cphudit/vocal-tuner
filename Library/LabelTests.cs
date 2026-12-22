@@ -158,6 +158,36 @@ public static class LabelTests
                 && IndexOf(b, Encoding.UTF8.GetBytes("Let It Go")) > 0 && IndexOf(b, Encoding.ASCII.GetBytes("2026-12-03")) > 0, "");
         });
 
+        Try("notes in the file", () =>
+        {
+            float[] midi = [float.NaN, 57.31f, 69f, float.NaN, 80.004f];
+            var when = new DateTime(2026, 12, 3, 21, 40, 0);
+            static bool Same((double Hop, float[] Midi)? got, float[] want) => got is { } g && g.Hop == 0.01 && g.Midi.Length == want.Length
+                && g.Midi.Zip(want).All(p => float.IsNaN(p.First) ? float.IsNaN(p.Second) : Math.Abs(p.First - p.Second) <= 0.006);
+            string mp3 = Path.Combine(dir, "n.mp3"), wav = Path.Combine(dir, "n.wav");
+            File.WriteAllBytes(mp3, new byte[1000]);
+            Check("notes · untagged mp3 has none", NoteTag.Read(mp3) == null, "");
+            Id3.Write(mp3, "x", when, "c", [1, 2, 3], NoteTag.Pack(0.01, midi));
+            Check("notes · mp3 round trip", Same(NoteTag.Read(mp3), midi), "");
+            Id3.Write(mp3, "x", when, "c", null);
+            Check("notes · retagging without notes removes them", NoteTag.Read(mp3) == null, "");
+
+            // one second of A4
+            using (var w = new NAudio.Wave.WaveFileWriter(wav, new NAudio.Wave.WaveFormat(48000, 24, 2)))
+                for (int i = 0; i < 96000; i++) w.WriteSample(0.3f * (float)Math.Sin(2 * Math.PI * 440 * (i / 2) / 48000.0));
+            var est = AudioEngine.OpenFile(wav, 0.018, 0.72);
+            Check("open file · no saved notes: estimated from the sound", !est.NotesSaved && est.Pitch.Count(m => Math.Abs(m - 69) < 0.1) > est.Pitch.Length * 0.9, $"{est.Pitch.Length} steps");
+            RiffInfo.Write(wav, "x", when, "c", NoteTag.Pack(0.01, midi));
+            RiffInfo.Write(wav, "x", when, "c", NoteTag.Pack(0.01, midi));
+            var b = File.ReadAllBytes(wav);
+            int at = IndexOf(b, Encoding.ASCII.GetBytes(NoteTag.Chunk));
+            Check("notes · wav round trip, one chunk after writing twice", Same(NoteTag.Read(wav), midi) && at + 8 + 12 + midi.Length * 2 == b.Length && BitConverter.ToUInt32(b, 4) == b.Length - 8, "");
+            var t = AudioEngine.OpenFile(wav, 0.018, 0.72);
+            Check("open file · saved notes used, audio complete", t.NotesSaved && t.Pitch.Length == midi.Length && Math.Abs(t.Duration - 1) < 0.001 && t.VoicePeaks.Max() is > 0.29f and < 0.31f, $"{t.Duration:0.000} s");
+            File.WriteAllBytes(wav, b[..^6]);
+            Check("notes · cut-off file gives none, no crash", NoteTag.Read(wav) == null, "");
+        });
+
         Try("detect", () =>
         {
             // Needs a live audio session to find anything, so this only proves it degrades quietly (also on a build server with no sound card).

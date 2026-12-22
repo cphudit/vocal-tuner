@@ -30,6 +30,10 @@ public sealed class TakeInfo
     public float[] BackPeaks = [];
     public double PitchHop;
     public float[] Pitch = [];            // MIDI per hop, NaN = unvoiced
+    /// <summary>Set when this is an exported file opened for listening instead of the last take.</summary>
+    internal AudioEngine.Take? FileAudio;
+    /// <summary>False when an opened file had no saved notes, so they were estimated from its sound.</summary>
+    public bool NotesSaved;
 }
 
 /// <summary>
@@ -110,7 +114,6 @@ public sealed class AudioEngine : IDisposable
     string? backingFile;
     double backingStartAt;
     bool recording;
-    public bool IsRecording => recording;
 
     CaptureTrack StartCapture(IWaveIn cap, string path, bool isMic)
     {
@@ -278,12 +281,13 @@ public sealed class AudioEngine : IDisposable
 
     // ------------------------------------------------------------------ take (in-memory, aligned)
 
-    sealed class Take
+    internal sealed class Take
     {
         public required float[] Voice;    // mono
         public float[]? Back;             // interleaved stereo
         public int Rate;
         public double EstOffset;          // seconds into Back that line up with voice t=0
+        public byte[]? Notes;             // packed pitch, saved into exported files
     }
     Take? take;
 
@@ -332,24 +336,8 @@ public sealed class AudioEngine : IDisposable
         const int Buckets = 1600;
         double bucketSec = (double)voice.Length / rate / Buckets;
         int bucket = Math.Max(1, (int)(bucketSec * rate));
-        var vPeaks = new float[(voice.Length + bucket - 1) / bucket];
-        for (int i = 0; i < voice.Length; i++) { float a = Math.Abs(voice[i]); int b = i / bucket; if (a > vPeaks[b]) vPeaks[b] = a; }
-        float[] bPeaks = Array.Empty<float>();
-        if (back != null)
-        {
-            int frames = back.Length / 2;
-            bPeaks = new float[(frames + bucket - 1) / bucket];
-            for (int i = 0; i < frames; i++)
-            {
-                float a = Math.Max(Math.Abs(back[2 * i]), Math.Abs(back[2 * i + 1]));
-                int b = i / bucket; if (a > bPeaks[b]) bPeaks[b] = a;
-            }
-        }
-
         var pitch = PitchAnalyzer.Analyze(voice, rate, rmsThreshold, clarity, out double hop);
-
-        for (int i = 0; i < vPeaks.Length; i++) vPeaks[i] = Math.Min(vPeaks[i], 1f);
-        for (int i = 0; i < bPeaks.Length; i++) bPeaks[i] = Math.Min(bPeaks[i], 1f);
+        take.Notes = Library.NoteTag.Pack(hop, pitch);
         return new TakeInfo
         {
             Duration = (double)voice.Length / rate,
@@ -358,11 +346,39 @@ public sealed class AudioEngine : IDisposable
             EstOffsetMs = Math.Round(est * 1000, 1),
             SyncBasis = syncBasis,
             BucketSec = (double)bucket / rate,
-            VoicePeaks = vPeaks,
-            BackPeaks = bPeaks,
+            VoicePeaks = Peaks(voice, 1, bucket),
+            BackPeaks = back == null ? [] : Peaks(back, 2, bucket),
             PitchHop = hop,
             Pitch = pitch,
         };
+    }
+
+    /// <summary>Loads an exported file for listening, with the notes saved in it (or estimated from its sound). The last take is not touched.</summary>
+    public static TakeInfo OpenFile(string path, double rmsThreshold, double clarity)
+    {
+        using var r = new AudioFileReader(path);
+        int rate = Math.Min(r.WaveFormat.SampleRate, 48000);
+        var audio = LoadStereo(r, rate);
+        int frames = audio.Length / 2, bucket = Math.Max(1, frames / 1600);
+        if (frames < rate / 10) throw new InvalidOperationException("The file is too short.");
+        var saved = Library.NoteTag.Read(path);
+        double hop = saved?.Hop ?? 0;
+        var pitch = saved?.Midi ?? PitchAnalyzer.Analyze(ToMono(audio), rate, rmsThreshold, clarity, out hop);
+        return new TakeInfo
+        {
+            Duration = (double)frames / rate, SampleRate = r.WaveFormat.SampleRate,
+            BucketSec = (double)bucket / rate, VoicePeaks = Peaks(audio, 2, bucket),
+            PitchHop = hop, Pitch = pitch, NotesSaved = saved != null,
+            FileAudio = new Take { Voice = new float[frames], Back = audio, Rate = rate },   // plays as "backing" under a silent voice
+        };
+    }
+
+    /// <summary>Highest level (0-1) in each bucket of frames, for the waveform overview.</summary>
+    static float[] Peaks(float[] x, int channels, int bucket)
+    {
+        var p = new float[(x.Length / channels + bucket - 1) / bucket];
+        for (int i = 0; i < x.Length; i++) { int b = i / channels / bucket; p[b] = Math.Max(p[b], Math.Min(Math.Abs(x[i]), 1f)); }
+        return p;
     }
 
     /// <summary>The last take's audio for the singing analysis: mono voice, its rate, and the backing (mono) if any.</summary>
@@ -598,6 +614,7 @@ public sealed class AudioEngine : IDisposable
         public volatile int Pos;
         public volatile float VoiceGain = 1, BackGain = 1;
         public volatile int OffsetFrames;
+        public int Length => voice.Length;
         public MixProvider(Take t)
         {
             voice = t.Voice; back = t.Back; backFrames = back?.Length / 2 ?? 0;
@@ -625,13 +642,13 @@ public sealed class AudioEngine : IDisposable
     MixProvider? mix;
     WasapiOut? previewOut;
 
-    public void PreviewPlay(string? outId, double fromSec, float voiceGain, float backGain, double offsetMs)
+    internal void PreviewPlay(string? outId, double fromSec, float voiceGain, float backGain, double offsetMs, Take? file = null)
     {
-        if (take == null) throw new InvalidOperationException("No take to play.");
+        var t = file ?? take ?? throw new InvalidOperationException("No take to play.");
         StopPreview();
-        mix = new MixProvider(take);
+        mix = new MixProvider(t);
         PreviewParams(voiceGain, backGain, offsetMs);
-        mix.Pos = (int)Math.Clamp(fromSec * take.Rate, 0, Math.Max(0, take.Voice.Length - 1));
+        PreviewSeek(fromSec);
         var outDev = Device(outId, DataFlow.Render);
         var o = new WasapiOut(outDev, AudioClientShareMode.Shared, true, 60);
         o.Init(mix);
@@ -648,21 +665,21 @@ public sealed class AudioEngine : IDisposable
 
     public void PreviewParams(float voiceGain, float backGain, double offsetMs)
     {
-        if (mix == null || take == null) return;
+        if (mix == null) return;
         mix.VoiceGain = voiceGain;
         mix.BackGain = backGain;
-        mix.OffsetFrames = (int)Math.Round(offsetMs / 1000.0 * take.Rate);
+        mix.OffsetFrames = (int)Math.Round(offsetMs / 1000.0 * mix.WaveFormat.SampleRate);
     }
 
     public void PreviewSeek(double sec)
     {
-        if (mix != null && take != null) mix.Pos = (int)Math.Clamp(sec * take.Rate, 0, take.Voice.Length - 1);
+        if (mix != null) mix.Pos = (int)Math.Clamp(sec * mix.WaveFormat.SampleRate, 0, mix.Length - 1);
     }
 
     public void StopPreview()
     {
         var o = previewOut;
-        previewOut = null;
+        previewOut = null; mix = null;
         if (o != null) { try { o.Stop(); } catch { } o.Dispose(); }
     }
 
@@ -687,7 +704,7 @@ public sealed class AudioEngine : IDisposable
         double gainDb = ScaleToTarget(outBuf, normalize, out double peakDb);
         var files = new List<string> { path };
         WriteAudio(path, format, outBuf, 2, t.Rate);
-        TagFile(path, format, label, "", cover);
+        TagFile(path, format, label, "", cover, t.Notes);
 
         if (alsoVoice)
         {
@@ -696,21 +713,21 @@ public sealed class AudioEngine : IDisposable
             ScaleToTarget(v, normalize, out _);
             string vp = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + " (voice only)" + Path.GetExtension(path));
             WriteAudio(vp, format, v, 1, t.Rate);
-            TagFile(vp, format, label, " (voice only)", cover);
+            TagFile(vp, format, label, " (voice only)", cover, t.Notes);
             files.Add(vp);
         }
         return new ExportResult(files, Math.Round(gainDb, 1), Math.Round(peakDb, 1));
     }
 
-    /// <summary>Puts the song title and date into the exported file. A failed tag never fails the export.</summary>
-    static void TagFile(string path, string format, Library.TakeLabel? label, string titleSuffix, byte[]? cover)
+    /// <summary>Puts the song title, date and sung notes into the exported file. A failed tag never fails the export.</summary>
+    static void TagFile(string path, string format, Library.TakeLabel? label, string titleSuffix, byte[]? cover, byte[]? notes)
     {
         if (label == null) return;
         try
         {
             string title = label.Title + titleSuffix;
-            if (format == "mp3") Library.Id3.Write(path, title, label.When, "Vocal Tuner", cover);
-            else Library.RiffInfo.Write(path, title, label.When, "Vocal Tuner");
+            if (format == "mp3") Library.Id3.Write(path, title, label.When, "Vocal Tuner", cover, notes);
+            else Library.RiffInfo.Write(path, title, label.When, "Vocal Tuner", notes);
         }
         catch { }
     }

@@ -373,7 +373,7 @@ public sealed class WaveView : Painted
         Peaks(t.VoicePeaks, 0, (lanes - 1) * laneH, P.Accent);
         var sub = P.B(P.Sub);
         if (t.HasBacking) dc.DrawText(Draw.Text("backing", 10, sub, this), new Point(6, 4));
-        dc.DrawText(Draw.Text("voice", 10, sub, this), new Point(6, (lanes - 1) * laneH + 4));
+        dc.DrawText(Draw.Text(t.FileAudio != null ? "recording" : "voice", 10, sub, this), new Point(6, (lanes - 1) * laneH + 4));
         dc.DrawRectangle(P.B(P.Text), null, new Rect(Math.Round(Pos / t.Duration * W) - 1, 0, 2, H));
         dc.Pop();
     }

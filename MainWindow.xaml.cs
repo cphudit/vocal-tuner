@@ -570,10 +570,36 @@ public partial class MainWindow : Window
     {
         if (session == null) return;
         if (reviewWin != null) { reviewWin.Activate(); return; }
-        reviewWin = new ReviewWindow(this, session) { Owner = this };
+        ShowReview(session);
+    }
+
+    void ShowReview(TakeSession s)
+    {
+        reviewWin?.Close();
+        reviewWin = new ReviewWindow(this, s) { Owner = this };
         reviewWin.Closed += (_, _) => { reviewWin = null; UpdateLastTake(); Activate(); };
         reviewWin.Show();
         UpdateLastTake();
+    }
+
+    /// <summary>Plays an exported file with its note graph (from the Library).</summary>
+    public async void OpenFile(string path, Library.TakeLabel? label = null)
+    {
+        if (Recording || Busy) { ConfirmDialog.Info(this, "Recording", "Stop recording first."); return; }
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            double rms = S.RmsThreshold, clarity = S.Clarity;
+            var t = await Task.Run(() => AudioEngine.OpenFile(path, rms, clarity));
+            Mouse.OverrideCursor = null;
+            if (Recording || Busy) return;      // a recording started meanwhile
+            ShowReview(new TakeSession(t, "none", "") { Label = label ?? new() { Title = Path.GetFileNameWithoutExtension(path) } });
+        }
+        catch (Exception ex)
+        {
+            Mouse.OverrideCursor = null;
+            ConfirmDialog.Info(this, "Open file", "Couldn't open the file: " + Friendly(ex));
+        }
     }
 
     void UpdateLastTake()

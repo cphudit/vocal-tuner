@@ -27,6 +27,7 @@ public partial class LibraryView : UserControl
     {
         M = main;
         SearchBox.TextChanged += (_, _) => Build();
+        OpenBtn.Click += (_, _) => PickFile();
         IsVisibleChanged += (_, _) => { if (IsVisible && dirty) Refresh(); };
     }
 
@@ -46,6 +47,8 @@ public partial class LibraryView : UserControl
         HeadTxt.Text = L("เทคทั้งหมด", "ALL TAKES");
         SearchBox.ToolTip = SearchHint.Text = L("ค้นหาจากชื่อเพลง", "Search by song title");
         SearchHint.Visibility = SearchBox.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        OpenBtn.Content = LinkText(L("เปิดไฟล์เสียง…", "Open audio file…"), "Sub");
+        OpenBtn.ToolTip = L("ฟังไฟล์ที่ export ไว้พร้อมกราฟโน้ต", "Play a file you exported, with its note graph");
         var shown = LabelStore.Filter(all, SearchBox.Text);
         CountTxt.Text = all.Count == 0 ? "" : shown.Count == all.Count ? all.Count.ToString() : shown.Count + " / " + all.Count;
         SearchBox.Parent.SetValue(UIElement.VisibilityProperty, all.Count == 0 ? Visibility.Collapsed : Visibility.Visible);
@@ -96,14 +99,14 @@ public partial class LibraryView : UserControl
         if (file != null)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
-            var mark = new TextBlock { Text = L("export แล้ว", "Exported"), FontSize = 12 };
+            var mark = new TextBlock { Text = L("export แล้ว", "Exported"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
             mark.SetResourceReference(TextBlock.ForegroundProperty, "Green");
             line.Children.Add(mark);
-            var show = new Button { Style = (Style)FindResource("Link"), Margin = new Thickness(10, 0, 0, 0) };
-            var showTxt = new TextBlock { Text = L("เปิดไฟล์", "Show file"), FontSize = 12, TextDecorations = TextDecorations.Underline };
-            showTxt.SetResourceReference(TextBlock.ForegroundProperty, "Sub");
-            show.Content = showTxt;
             string path = file;
+            var listen = new Button { Style = (Style)FindResource("Link"), Margin = new Thickness(10, 0, 0, 0), Content = LinkText(L("ฟังพร้อมโน้ต", "Listen with notes"), "Accent") };
+            listen.Click += (_, _) => M?.OpenFile(path, l);
+            line.Children.Add(listen);
+            var show = new Button { Style = (Style)FindResource("Link"), Margin = new Thickness(10, 0, 0, 0), Content = LinkText(L("เปิดโฟลเดอร์", "Show file"), "Sub") };
             show.Click += (_, _) => { if (File.Exists(path)) Process.Start("explorer.exe", $"/select,\"{path}\""); };
             line.Children.Add(show);
             info.Children.Add(line);
@@ -130,6 +133,24 @@ public partial class LibraryView : UserControl
 
         var card = new Border { Style = (Style)FindResource("Card"), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8), Child = grid };
         return card;
+    }
+
+    static TextBlock LinkText(string text, string brush)
+    {
+        var t = new TextBlock { Text = text, FontSize = 12, TextDecorations = TextDecorations.Underline };
+        t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        return t;
+    }
+
+    void PickFile()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L("เลือกไฟล์ที่จะฟัง", "Choose a file to play"),
+            Filter = L("ไฟล์เสียง", "Audio files") + "|*.wav;*.mp3;*.m4a;*.flac;*.aac;*.wma;*.aiff|" + L("ทุกไฟล์", "All files") + "|*.*",
+            InitialDirectory = Directory.Exists(M!.S.LastDir) ? M.S.LastDir : Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) == true) M.OpenFile(dlg.FileName);
     }
 
     TextBox RenameBox(TakeLabel l)
