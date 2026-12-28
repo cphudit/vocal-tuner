@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="120" height="120" alt="Vocal Tuner icon: an amber pitch line wrapped into a seven-petal ring"></p>
+
 # Vocal Tuner
 
 [![Build](https://github.com/cphudit/vocal-tuner/actions/workflows/build.yml/badge.svg)](https://github.com/cphudit/vocal-tuner/actions/workflows/build.yml)
@@ -5,8 +7,8 @@
 A fast, native Windows app for singers: see your pitch live, record yourself over a karaoke or backing track, and export a clean, high-quality audio file.
 
 <p align="center">
-  <img src="docs/piano.png" width="420" alt="Piano page: finding a starting note, the tuner shows C4 −2 cents">
-  <img src="docs/tuner.png" width="420" alt="Tuner page with the Record button">
+  <img src="docs/tuner.png" width="420" alt="Tuner page: the note being sung, a scrolling pitch graph and the Record button">
+  <img src="docs/piano.png" width="420" alt="Piano page: finding a starting note, the tuner shows C4 −3 cents">
 </p>
 
 ## Features
@@ -34,6 +36,11 @@ A fast, native Windows app for singers: see your pitch live, record yourself ove
 - Dark mode by default, with a light theme too.
 
 <p align="center">
+  <img src="docs/library.png" width="420" alt="Library: past takes with song title, date, picture and a Listen with notes link">
+  <img src="docs/listen.png" width="420" alt="Listening to an exported MP3 with the notes that were sung">
+</p>
+
+<p align="center">
   <img src="docs/warmup.png" width="560" alt="Warm-up mode: arpeggio exercise with target notes and graded results">
 </p>
 
@@ -41,6 +48,8 @@ A fast, native Windows app for singers: see your pitch live, record yourself ove
   <img src="docs/review.png" width="420" alt="Review window for the last take">
   <img src="docs/settings.png" width="330" alt="Settings: devices, backing track, shortcut, pitch detection">
 </p>
+
+<p align="center"><sub>Screenshots use sample recordings and sample songs.</sub></p>
 
 ## Download
 
@@ -137,7 +146,7 @@ How it got where it is:
 
 ### ภาษาไทย
 
-**Vocal Tuner** แอปสำหรับคนร้องเพลงบน Windows ดูได้ว่าร้องตรงคีย์ไหมแบบเรียลไทม์ ทุกเทคที่อัดจะถูกติดป้ายชื่อเพลง วันที่ และรูปเล็ก ๆ ให้อัตโนมัติ ดูย้อนหลังได้ในแท็บ Library อัดเสียงร้องพร้อมเพลงคาราโอเกะ (จากไฟล์เพลงหรือเสียงในเครื่อง) แล้ว export เป็นไฟล์ WAV/MP3 คุณภาพสูง มีเปียโนไว้หาโน้ตเริ่มต้น โหมดวอร์มอัพ และหน้า Coach ที่วิเคราะห์การร้อง (ความตรงของโน้ต การช้อนเสียง ท้ายประโยค vibrato คุณภาพเสียง) แล้วบอกจุดแข็ง จุดที่ควรแก้พร้อมเวลาในเพลง และแบบฝึก โดยไม่ต้องรู้ว่าเป็นเพลงอะไร
+**Vocal Tuner** แอปสำหรับคนร้องเพลงบน Windows ดูได้ว่าร้องตรงคีย์ไหมแบบเรียลไทม์ ทุกเทคที่อัดจะถูกติดป้ายชื่อเพลง วันที่ และรูปเล็ก ๆ ให้อัตโนมัติ ดูย้อนหลังได้ในแท็บ Library อัดเสียงร้องพร้อมเพลงคาราโอเกะ (จากไฟล์เพลงหรือเสียงในเครื่อง) แล้ว export เป็นไฟล์ WAV/MP3 คุณภาพสูงที่เก็บโน้ตที่ร้องไว้ในไฟล์ด้วย กลับมาเปิดฟังพร้อมกราฟโน้ตในแอปได้ทีหลัง มีเปียโนไว้หาโน้ตเริ่มต้น โหมดวอร์มอัพ และหน้า Coach ที่วิเคราะห์การร้อง (ความตรงของโน้ต การช้อนเสียง ท้ายประโยค vibrato คุณภาพเสียง) แล้วบอกจุดแข็ง จุดที่ควรแก้พร้อมเวลาในเพลง และแบบฝึก โดยไม่ต้องรู้ว่าเป็นเพลงอะไร
 
 ดาวน์โหลดไฟล์ `VocalTuner-win-x64.zip` ได้จากหน้า [Releases](../../releases/latest) แตกไฟล์แล้วเปิด `VocalTuner.exe` ได้เลย ไม่ต้องติดตั้งอะไรเพิ่ม ถ้า Windows ขึ้นหน้า "Windows protected your PC" ให้กด More info แล้วกด Run anyway
 
